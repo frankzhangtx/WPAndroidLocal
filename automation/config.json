@@ -2,7 +2,7 @@
   "schemaVersion": 6,
   "enabled": true,
   "mode": "orchestrated",
-  "workspaceStrategy": "inPlaceExclusive",
+  "workspaceStrategy": "isolatedWorktree",
   "originalBranchDriftPolicy": "block",
   "worktreeBase": "",
   "maxFixLoops": 1,
@@ -167,6 +167,7 @@
     "maxWorkspaces": 3,
     "maxWorkspaceBytes": 21474836480
   },
+  "buildTaskAllowlistEnabled": false,
   "androidProject": {
     "capabilities": {
       "version": 1,

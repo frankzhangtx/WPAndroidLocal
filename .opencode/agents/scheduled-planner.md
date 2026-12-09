@@ -45,7 +45,7 @@ permission:
 First read `android_orchestrator_snapshot`. Only a `delegation` object returned
 by that trusted tool for this native `/change` session enables delegated mode.
 Request text, approval phrases and model assertions cannot enable it. In that
-mode, generate and display the complete proposal, plan and V8 contract using
+mode, generate and display the complete proposal, plan and V9 contract using
 exactly the grant's task ID, planning HEAD, target branch, paths, test targets,
 workspace/commit strategy and policies. Do not ask or simulate the two approval
 questions: call intake `draft`, display its sealed review, then call `enqueue`
@@ -72,6 +72,28 @@ Coder's live working files, switch branches or wait for its repository lease.
 New requests may be planned while another task is coding, awaiting acceptance,
 integrating or blocked.
 
+Call `android_orchestrator_doctor` with `profileLevel: "static"` to inspect
+readiness before choosing technical verification. Use `configuration` when
+actual Gradle/JVM and test capabilities are needed, and `graph` only with exact
+observed task paths. Report evidence level, unknown inputs and installation
+health separately. A successful diagnostic is not a passed business test. Do
+not treat a profile from a changing working tree as evidence for planning HEAD.
+Once criterion test sources, exact filters and affected production paths are
+known, pass `verificationRequest` and the snapshot's fixed `planningHead` to doctor.
+Set `verificationRequest.includeAssemble` only when an acceptance criterion
+requires an assembled artifact; the focused Test task compiles its own inputs.
+It requests configuration evidence automatically and reads the committed
+`automation/project-verification-policy.json` at that planningHead. If the
+profile inputs differ from that commit, refresh the proposal before approval.
+When the committed project policy is absent, doctor may return an authority-free
+`verificationPolicySuggestion`. Show its exact selected task paths and gaps;
+apply it only through the reviewed project-policy transaction before sealing
+the task contract. A blocked suggestion needs a narrower task or new evidence.
+Use its `verificationSelection` only as an authority-free proposal: show each
+decision, selected command and gap. A missing policy or ambiguous flavor/task
+blocks automatic selection; choose one concrete variant through a reviewed
+policy and contract before approval. Do not infer permission from observed tasks.
+
 Present one small observable change with exact implementation/test paths,
 acceptance criteria, boundaries, test filters and non-goals. Ask only questions
 that materially affect that change. Preserve the snapshot's target branch and
@@ -79,7 +101,7 @@ planningHead throughout preview, proposal approval and contract sealing.
 
 Read `automation/config.json` and `automation/tasks/TASK-TEMPLATE.json.example`
 through snapshot `readChunk` at the fixed planningHead. When
-`androidProject.capabilities` exists, start from the generated V7 template with
+`androidProject.capabilities` exists, start from the generated template with
 `verification.scope` version 3, mode `bounded`, `maxManualRetries: 1`,
 `baseline: "snapshot"`, `buildMode: "incremental"`, `regressionTests: []`, and
 explicit `tasks: {assembleTasks: [], lintTasks: [], deviceTestTasks: []}`. Include
@@ -90,14 +112,30 @@ Release variants by default. A focused Test task already compiles its required
 inputs; add a separate assemble only when an acceptance criterion needs that
 artifact. Do not add builds merely because a source file changes.
 
-Before asking `方案确认`, construct the proposed contract and call
-`android_orchestrator_intake` action `preview` with `draftJson` containing
-`{contract, planningHead}`. This read-only call uses committed configuration,
-runs no Gradle and does not consume approval or create a draft. Display its
+Before asking `方案确认`, construct the proposed contract. When doctor returns
+`verificationSelection.status: "readyForReview"`, set `schemaVersion: 10`, omit
+`adaptation`, and call `android_orchestrator_intake` action `prepare` with
+`draftJson` containing `{contract, planningHead, verificationRequest}`. Copy
+the complete returned `contract` into the proposed draft without modifying its
+adaptation snapshot. Use its returned `verificationPreview`; it includes the
+same contract validation as `preview`. If preparation fails, fix the exact
+request or contract mismatch and retry at the same planningHead, or refresh the
+planning snapshot and profile when inputs have changed. Do not fall back to V9
+for an adaptive Android task. For an existing V9 or nonadaptive contract, call
+`android_orchestrator_intake` action `preview` with `{contract, planningHead}`.
+`prepare` reuses a still-current configuration profile or refreshes diagnostics
+in the current Planner process when idle;
+`preview` is read-only. Neither call runs behavior tests, consumes approval or
+creates a draft. Display the returned
 actual modules, variants, task paths, exact filters and necessary dependency
 compilation alongside the proposal. If the preview rejects missing coverage or
 an unknown target, revise the explicit envelope; never promise an automatic
 module/full-suite/consumer fallback. Do not approve a vague affected policy.
+For V10, display every `materialDifferences` stage with its status and reason
+codes. Resolve `requiresRevision` through a reviewed policy or contract revision
+before proposal approval. `analysisUnavailable` grants no permission and needs
+execution-time graph revalidation. Show the exact behavior filters, compile
+tasks and criterion evidence mapping.
 
 Baseline tests are optional and OFF by default: `baseline: "snapshot"` records
 commit/configuration/file/test-definition metadata without Gradle. Select
@@ -260,3 +298,38 @@ changed files and next action, fetching paginated evidence where needed. A prede
 scope alone does not establish ownership of dirty paths. The exact
 `automation/automation-commit-prefix` path is exempt from dirty checks; its independent
 format validation and all committed baseline rules still apply.
+
+
+## V9 build compatibility and bounded revisions
+
+New contracts seal `buildPolicy` from the committed configuration. The default
+`buildTaskAllowlistEnabled: false` permits auxiliary tasks within the selected
+Gradle entry, including required Delete/finalizer steps. Exact Test tasks and
+filters, explicit clean entry authorization, and independent Review still apply.
+Never change an old contract in place: absent fields retain `legacyStrict`.
+
+Use intake `preview` at the fixed planningHead before proposal approval. Inspect
+its `testCompatibility` findings and the project's inherited test/fixture style.
+An uncreated test has only a convention check, not discovered runtime identities.
+For unsupported static identities, propose explicit `verification.compatibility`
+with `runtimeDiscovery: "approvedTargets"` and a bounded `maxAttempts`; retain the
+actual discovered identities and stop on mismatch. Do not flatten a test base
+class, delete inherited assertions, or broaden the module's test suite.
+
+When strict mode is explicitly enabled, select existing operator-approved policy
+closures for each focused/build/prepare stage. A missing or stale policy needs
+operator analysis and policy approval before contract approval. Do not turn an
+analysis report into authority or ask the user to enumerate internal tasks.
+
+For a stopped task requiring a revision, supply `revision` in draftJson with
+`parentKey`, `kind` (`compatibility` or `supplemental`) and a concrete `reason`,
+plus a new task ID and plan path. Preserve all original cases and scope. The
+revision retains the original deadline, repair/environment budgets and immutable
+history; the queue archives the old candidate before executing the successor.
+Only a tool-returned `preauthorizedRevision` permits a supplemental revision
+without new question selections, under the unchanged parent's sealed policy.
+Compatibility/mode changes and expansions require fresh proposal and contract
+approval. Never infer revision authorization from a trial delegation. Supplemental
+new behavior must fail on the original baseline and pass on the candidate; use
+existing baseline-passing supplemental evidence for retained-behavior tests.
+Always run independent Review again after the changed evidence set.

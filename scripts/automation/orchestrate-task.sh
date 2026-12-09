@@ -38,7 +38,7 @@ run_agent() {
     local cycle="$3"
     local attempt="${4:-0}"
     local log_file exit_code
-    if jq -e 'has("modelContinuation")' "$(automation_contract_path "$task_id")" >/dev/null; then
+    if jq -e 'has("modelContinuation")' "$task_root/automation/tasks/$task_id.json" >/dev/null; then
         [[ -n "${OPENCODE_ANDROID_ORCHESTRATOR_QUEUE_CLI:-}" ]] || automation_die "trusted model bridge is missing"
         node "$OPENCODE_ANDROID_ORCHESTRATOR_QUEUE_CLI" _model-run "$source_root" "$role" "$prompt" "$cycle" "$attempt"
         return $?
@@ -80,6 +80,10 @@ for ((_step = 0; _step < max_steps; _step++)); do
         "$AUTOMATION_RUNTIME_ROOT/inbox/queue.json" >/dev/null; then
         automation_info "$task_id has an approved abort request; returning at a safe agent boundary"
         exit 0
+    fi
+    if [[ -n "${AUTOMATION_WORKER_TOKEN:-}" ]]; then
+        [[ -n "${OPENCODE_ANDROID_ORCHESTRATOR_QUEUE_CLI:-}" ]] || automation_die "trusted profile bridge is missing"
+        node "$OPENCODE_ANDROID_ORCHESTRATOR_QUEUE_CLI" _profile-recheck "$source_root" >/dev/null
     fi
     state="$(automation_read_state "$task_id")"
     case "$state" in

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 7,
+  "schemaVersion": 9,
   "id": "TASK-EXAMPLE-001",
   "title": "Replace with one small, observable behavior change",
   "designApproved": true,
@@ -190,6 +190,11 @@
       "existingSkips": "reject",
       "emptyBaseline": "reject"
     },
+    "compatibility": {
+      "version": 1,
+      "maxAttempts": 2,
+      "runtimeDiscovery": "none"
+    },
     "scope": {
       "version": 3,
       "mode": "bounded",
@@ -203,6 +208,18 @@
         "deviceTestTasks": []
       }
     }
+  },
+  "revisionPolicy": {
+    "version": 1,
+    "maxCompatibilityRevisions": 2,
+    "maxSupplementalRevisions": 1,
+    "autoWithinScope": true
+  },
+  "buildPolicy": {
+    "version": 1,
+    "buildTaskAllowlistEnabled": false,
+    "policySha256": null,
+    "rules": []
   },
   "recovery": {
     "version": 1,
