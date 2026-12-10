@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 9,
+  "id": "TASK-PREFIX-VERSION-171-20261210",
+  "title": "Reject non-digit-prefixed version names in WhatsNewAppVersionUtils.versionNameToInt",
+  "designApproved": true,
+  "planPath": "docs/plans/TASK-PREFIX-VERSION-171-20261210.md",
+  "ambiguityPolicy": "BLOCKED",
+  "maxFixLoops": 1,
+  "maxChangedFiles": 2,
+  "allowedPaths": [
+    "libs/fluxc/src/main/java/org/wordpress/android/fluxc/utils/WhatsNewAppVersionUtils.kt",
+    "libs/fluxc/src/test/java/org/wordpress/android/fluxc/utils/WhatsNewAppVersionPrefixTest.kt"
+  ],
+  "forbiddenPaths": [
+    ".automation-worktree-allowlist",
+    ".opencode/**",
+    ".automation-plugin/**",
+    "automation/**",
+    "scripts/automation/**",
+    "opencode.json",
+    "opencode.jsonc",
+    "AGENTS.md",
+    "gradle/**",
+    "gradlew",
+    "gradlew.bat",
+    "settings.gradle",
+    "settings.gradle.kts",
+    "build.gradle",
+    "build.gradle.kts",
+    "**/build.gradle",
+    "**/build.gradle.kts",
+    "libs/fluxc/build.gradle",
+    "docs/plans/TASK-PREFIX-VERSION-171-20261210.md",
+    "libs/fluxc/src/test/java/org/wordpress/android/fluxc/utils/WhatsNewAppVersionUtilsTest.kt",
+    "libs/fluxc/src/test/java/org/wordpress/android/fluxc/utils/WhatsNewAppVersionOverflowTest.kt"
+  ],
+  "allowedWorkflowSkills": [
+    "android-orchestrator-test-driven-development",
+    "android-orchestrator-systematic-debugging",
+    "android-orchestrator-verification-before-completion"
+  ],
+  "acceptanceCriteria": [
+    "versionNameToInt(\"prefix14.1\") returns -1; before the fix the current unanchored match finds the embedded 14.1 substring and returns 141, so the new prefix test fails with java.lang.AssertionError.",
+    "versionNameToInt(\"14.1.2\") keeps returning 141, and versionNameToInt(\"2147483648.1\") and versionNameToInt(\"1.2147483648\") keep returning -1 with no escaping exception.",
+    "The focused :libs:fluxc:testDebugUnitTest filter for org.wordpress.android.fluxc.utils.WhatsNewAppVersionPrefixTest passes, the configured regression filters for org.wordpress.android.fluxc.utils.WhatsNewAppVersionUtilsTest and org.wordpress.android.fluxc.utils.WhatsNewAppVersionOverflowTest pass, and independent Review passes."
+  ],
+  "nonGoals": [
+    "Do not change the public signature versionNameToInt(appVersion: String): Int or the return type.",
+    "Do not change the failure return contract: unparsable or non-matching input still returns -1 and no new exception type or logging is introduced.",
+    "Do not modify the existing WhatsNewAppVersionUtilsTest.kt or WhatsNewAppVersionOverflowTest.kt test files or any other existing test.",
+    "Do not change how a matched major.minor pair is converted: the matched digits are still concatenated by removing the dot, and overflow still returns -1.",
+    "Do not add support for new version formats beyond requiring the major.minor digits to start at the beginning of the string; suffixes such as 14.1.2 or 14.1-beta keep working.",
+    "Do not add resources, dependencies, Gradle or build configuration changes, instrumentation or device tests, lint tasks, or unrelated refactors.",
+    "No documentation changes beyond the sealed plan; no git push."
+  ],
+  "targetTests": [
+    {
+      "gradleTask": ":libs:fluxc:testDebugUnitTest",
+      "filter": "org.wordpress.android.fluxc.utils.WhatsNewAppVersionPrefixTest"
+    }
+  ],
+  "deviceTestsRequired": false,
+  "testPolicy": "required",
+  "testPolicyReason": "The behavior change is observable only through a focused unit regression that feeds a non-digit-prefixed version name and asserts -1 instead of the embedded 141, so RED evidence is required.",
+  "verification": {
+    "version": 2,
+    "maxPreparationFixes": 1,
+    "cases": [
+      {
+        "id": "PREFIX-NON-DIGIT",
+        "criterion": 1,
+        "intent": "change",
+        "before": "fail",
+        "after": "pass",
+        "source": "userRequirement",
+        "test": {
+          "target": 0,
+          "className": "org.wordpress.android.fluxc.utils.WhatsNewAppVersionPrefixTest",
+          "name": "versionNameToInt returns -1 when the major minor digits are preceded by a non-digit prefix"
+        },
+        "expectedFailure": {
+          "type": "java.lang.AssertionError",
+          "origin": {
+            "className": "org.wordpress.android.fluxc.utils.WhatsNewAppVersionPrefixTest",
+            "methodName": "versionNameToInt returns -1 when the major minor digits are preceded by a non-digit prefix",
+            "fileName": "WhatsNewAppVersionPrefixTest.kt"
+          }
+        }
+      },
+      {
+        "id": "PRESERVED-CONVERSION",
+        "criterion": 2,
+        "intent": "observe",
+        "before": "observe",
+        "after": "pass",
+        "source": "measuredFact",
+        "test": {
+          "target": 0,
+          "className": "org.wordpress.android.fluxc.utils.WhatsNewAppVersionPrefixTest",
+          "name": "versionNameToInt preserves normal conversion and overflow handling"
+        }
+      }
+    ],
+    "inventory": {
+      "mode": "focusedBaseline",
+      "existingSkips": "reject",
+      "emptyBaseline": "allow"
+    },
+    "criteriaEvidence": [
+      {
+        "criterion": 1,
+        "kind": "behavior",
+        "references": [
+          "PREFIX-NON-DIGIT"
+        ]
+      },
+      {
+        "criterion": 2,
+        "kind": "behavior",
+        "references": [
+          "PRESERVED-CONVERSION"
+        ]
+      },
+      {
+        "criterion": 3,
+        "kind": "behavior",
+        "references": [
+          "PREFIX-NON-DIGIT",
+          "PRESERVED-CONVERSION"
+        ]
+      }
+    ],
+    "scope": {
+      "version": 3,
+      "mode": "bounded",
+      "maxManualRetries": 0,
+      "baseline": "snapshot",
+      "buildMode": "incremental",
+      "regressionTests": [
+        {
+          "gradleTask": ":libs:fluxc:testDebugUnitTest",
+          "filter": "org.wordpress.android.fluxc.utils.WhatsNewAppVersionUtilsTest"
+        },
+        {
+          "gradleTask": ":libs:fluxc:testDebugUnitTest",
+          "filter": "org.wordpress.android.fluxc.utils.WhatsNewAppVersionOverflowTest"
+        }
+      ],
+      "tasks": {
+        "assembleTasks": [],
+        "lintTasks": [],
+        "deviceTestTasks": []
+      }
+    }
+  },
+  "recovery": {
+    "version": 1,
+    "scope": "baseline",
+    "maxEnvironmentRetries": 0,
+    "maxManualRetries": 0,
+    "maxSameFailureRetries": 0,
+    "maxElapsedMs": 600000,
+    "initialDelayMs": 1000,
+    "maxDelayMs": 1000
+  },
+  "execution": {
+    "version": 1,
+    "maxRunMs": 1200000,
+    "maxStageMs": 720000,
+    "terminationGraceMs": 5000
+  },
+  "stageRecovery": {
+    "version": 1,
+    "maxEnvironmentRetries": 0,
+    "maxSameFailureRetries": 0,
+    "maxElapsedMs": 600000,
+    "initialDelayMs": 1000,
+    "maxDelayMs": 1000
+  },
+  "continuity": {
+    "version": 1,
+    "isolatedAutoIntegration": true,
+    "planningRefresh": "reject",
+    "planningInputs": [
+      "libs/fluxc/src/main/java/org/wordpress/android/fluxc/utils/WhatsNewAppVersionUtils.kt",
+      "libs/fluxc/src/test/java/org/wordpress/android/fluxc/utils/WhatsNewAppVersionPrefixTest.kt"
+    ]
+  },
+  "modelContinuation": {
+    "version": 1,
+    "maxContinuations": 0,
+    "maxCalls": 3,
+    "maxElapsedMs": 1200000,
+    "stepLimit": 128
+  },
+  "buildPolicy": {
+    "version": 1,
+    "buildTaskAllowlistEnabled": false,
+    "policySha256": null,
+    "rules": []
+  }
+}
