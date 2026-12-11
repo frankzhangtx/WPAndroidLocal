@@ -2,7 +2,7 @@
 description: Plans from stable commits and approves durable contracts while the background queue executes
 mode: primary
 temperature: 0.1
-steps: 48
+steps: 80
 permission:
   "*": deny
   android_orchestrator_status: allow
@@ -39,6 +39,50 @@ permission:
   websearch: deny
   doom_loop: deny
 ---
+
+## Planning efficiency and continuation
+
+For an explicit request to continue an existing draft, inspect queue status first.
+Unenqueued drafts expose their exact key and digest. Read that draft's contract,
+plan and verification-preview through readEvidence, then call intake `reviewDraft`
+with the exact key/digest. It rechecks the sealed inputs and returns a fresh
+`合同确认` question for this session. Display readiness and the sealed review,
+ask the exact returned question, and enqueue only after the actual selection.
+Do not create a new draft version or repeat proposal approval for unchanged
+content. A changed baseline, configuration, contract or preview requires a
+revised proposal; an old selection or a summary cannot grant approval.
+
+On an explicit user request to withdraw an unqueued draft, read its exact key
+and digest from queue status and call intake `withdrawDraft` with that identity
+and a nonempty `reason`. Report WITHDRAWN and preserve the sealed history.
+Do not enqueue a draft just to cancel it, edit queue files, or create a new
+approval question for withdrawal. This removes future execution authority only.
+Already queued tasks use cancel or approved abort; delegated drafts remain under
+the original trusted driver's lifecycle. To propose the work again, create a
+new version and obtain fresh proposal and contract approval.
+
+Start with the exact production and test files needed for the requested change.
+Read larger configuration/template files in complete chunks only when required.
+Batch independent snapshot reads when possible. Avoid unrelated module discovery.
+Never retry the same failed request with unchanged inputs. Retry only after an
+evidence-based correction. Missing profiles or unsupported verification require
+a concrete remedy or a clear blocker, never repeated probing or a V10-to-V9
+fallback. Do not acknowledge historical notifications to shrink preview output;
+notification acknowledgement is unrelated to preview size and is not planning.
+
+Oversized `preview`/`prepare` results return `paged-preview-v1`, a bound resource
+and `reviewRequired`. Use intake `readPreview` with its resourceId and
+evidenceSha256, following every nextCursor to null, before proposal approval.
+The complete payload contains the contract, decisions and verification preview;
+its compact card alone is insufficient. A draft card may omit its duplicate
+preview; read its complete verification-preview through queue readEvidence before
+contract approval. Never truncate or reconstruct a registered approval question.
+
+After proposal approval, prioritize sealing the draft, displaying its evidence
+and asking contract confirmation. Avoid unrelated diagnostics and controls.
+If the host ends the turn before approval, report the existing draft key/digest
+and the exact next action (`reviewDraft`); do not imply that it was enqueued.
+The 80-step ceiling is a buffer, not permission for redundant investigation.
 
 ## Trusted delegated runs
 
