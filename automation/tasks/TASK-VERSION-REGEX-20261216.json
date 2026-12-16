@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 9,
+  "id": "TASK-VERSION-REGEX-20261216",
+  "title": "Precompile WhatsNewAppVersionUtils.versionNameToInt regex and add consecutive-call coverage",
+  "designApproved": true,
+  "planPath": "docs/plans/TASK-VERSION-REGEX-20261216.md",
+  "ambiguityPolicy": "BLOCKED",
+  "maxFixLoops": 1,
+  "maxChangedFiles": 2,
+  "allowedPaths": [
+    "libs/fluxc/src/main/java/org/wordpress/android/fluxc/utils/WhatsNewAppVersionUtils.kt",
+    "libs/fluxc/src/test/java/org/wordpress/android/fluxc/utils/WhatsNewAppVersionUtilsTest.kt"
+  ],
+  "forbiddenPaths": [
+    ".automation-worktree-allowlist",
+    ".opencode/**",
+    ".automation-plugin/**",
+    "automation/**",
+    "scripts/automation/**",
+    "opencode.json",
+    "opencode.jsonc",
+    "AGENTS.md",
+    "gradle/**",
+    "gradlew",
+    "gradlew.bat",
+    "settings.gradle",
+    "settings.gradle.kts",
+    "build.gradle",
+    "build.gradle.kts",
+    "**/build.gradle",
+    "**/build.gradle.kts",
+    "libs/fluxc/build.gradle",
+    "docs/plans/TASK-VERSION-REGEX-20261216.md"
+  ],
+  "allowedWorkflowSkills": [
+    "android-orchestrator-test-driven-development",
+    "android-orchestrator-systematic-debugging",
+    "android-orchestrator-verification-before-completion"
+  ],
+  "acceptanceCriteria": [
+    "A new independent test in WhatsNewAppVersionUtilsTest calls WhatsNewAppVersionUtils.versionNameToInt(\"14.1.2\") immediately followed by WhatsNewAppVersionUtils.versionNameToInt(\"alpha-222\") and observes 141 followed by -1.",
+    "The existing WhatsNewAppVersionUtilsTest tests remain present and pass: versionNameToInt(\"14.1.2\") returns 141 and versionNameToInt(\"alpha-222\") returns -1, with the same public signature versionNameToInt(appVersion: String): Int.",
+    "The :libs:fluxc debug variant compiles and :libs:fluxc:testDebugUnitTest filtered to org.wordpress.android.fluxc.utils.WhatsNewAppVersionUtilsTest passes with the object-private precompiled regex used by versionNameToInt instead of constructing Regex on each call."
+  ],
+  "nonGoals": [
+    "Do not change the regex pattern semantics: the first match of \"^(\\\\d+)\\\\.(\\\\d+)\" is still used and the matched digits are still concatenated by removing the dot.",
+    "Do not change the failure return contract: non-matching or unparsable input still returns -1 and no new exception type or logging is introduced.",
+    "Do not change the public signature versionNameToInt(appVersion: String): Int.",
+    "Do not remove, rewrite, or weaken the existing tests in WhatsNewAppVersionUtilsTest.kt.",
+    "Do not modify any file outside the two allowed Kotlin files, including Gradle, build, resource, dependency, automation, or documentation files beyond the sealed plan.",
+    "No device or instrumentation tests, no lint task, no assemble task, and no git push."
+  ],
+  "targetTests": [
+    {
+      "gradleTask": ":libs:fluxc:testDebugUnitTest",
+      "filter": "org.wordpress.android.fluxc.utils.WhatsNewAppVersionUtilsTest"
+    }
+  ],
+  "deviceTestsRequired": false,
+  "testPolicy": "required",
+  "testPolicyReason": "The behavior-preservation refactor and new consecutive-call test are verified through the focused unit test class in the debug variant.",
+  "verification": {
+    "version": 2,
+    "maxPreparationFixes": 1,
+    "cases": [],
+    "inventory": {
+      "mode": "focusedBaseline",
+      "existingSkips": "reject",
+      "emptyBaseline": "reject"
+    },
+    "compatibility": {
+      "version": 1,
+      "maxAttempts": 2,
+      "runtimeDiscovery": "none"
+    },
+    "scope": {
+      "version": 3,
+      "mode": "bounded",
+      "maxManualRetries": 1,
+      "baseline": "snapshot",
+      "buildMode": "incremental",
+      "regressionTests": [],
+      "tasks": {
+        "assembleTasks": [],
+        "lintTasks": [],
+        "deviceTestTasks": []
+      }
+    }
+  },
+  "recovery": {
+    "version": 1,
+    "scope": "baseline",
+    "maxEnvironmentRetries": 2,
+    "maxManualRetries": 1,
+    "maxSameFailureRetries": 2,
+    "maxElapsedMs": 1800000,
+    "initialDelayMs": 2000,
+    "maxDelayMs": 30000
+  },
+  "execution": {
+    "version": 1,
+    "maxRunMs": 7200000,
+    "maxStageMs": 3600000,
+    "terminationGraceMs": 10000
+  },
+  "stageRecovery": {
+    "version": 1,
+    "maxEnvironmentRetries": 2,
+    "maxSameFailureRetries": 2,
+    "maxElapsedMs": 1800000,
+    "initialDelayMs": 2000,
+    "maxDelayMs": 30000
+  },
+  "continuity": {
+    "version": 1,
+    "isolatedAutoIntegration": true,
+    "planningRefresh": "reject",
+    "planningInputs": [
+      "libs/fluxc/src/main/java/org/wordpress/android/fluxc/utils/WhatsNewAppVersionUtils.kt",
+      "libs/fluxc/src/test/java/org/wordpress/android/fluxc/utils/WhatsNewAppVersionUtilsTest.kt",
+      "libs/fluxc/build.gradle",
+      "automation/config.json"
+    ]
+  },
+  "modelContinuation": {
+    "version": 1,
+    "maxContinuations": 0,
+    "maxCalls": 3,
+    "maxElapsedMs": 1200000,
+    "stepLimit": 128
+  },
+  "buildPolicy": {
+    "version": 1,
+    "buildTaskAllowlistEnabled": false,
+    "policySha256": null,
+    "rules": []
+  },
+  "revisionPolicy": {
+    "version": 1,
+    "maxCompatibilityRevisions": 2,
+    "maxSupplementalRevisions": 1,
+    "autoWithinScope": true
+  },
+  "executionMode": "core",
+  "plannedFiles": [
+    "libs/fluxc/src/main/java/org/wordpress/android/fluxc/utils/WhatsNewAppVersionUtils.kt",
+    "libs/fluxc/src/test/java/org/wordpress/android/fluxc/utils/WhatsNewAppVersionUtilsTest.kt"
+  ]
+}
