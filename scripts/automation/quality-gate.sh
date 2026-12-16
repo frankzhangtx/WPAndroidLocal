@@ -16,6 +16,9 @@ automation_recheck_project_profile "$task_id"
 contract="$(automation_contract_path "$task_id")"
 evidence_dir="$(automation_evidence_path "$task_id")"
 mkdir -p "$evidence_dir"
+if [[ "$(jq -r '.executionMode // "strict"' "$contract")" == "core" ]]; then
+    exec "$SCRIPT_DIR/core-quality-gate.sh" "$task_id" "${2:-}"
+fi
 workspace_file="$(automation_workspace_path "$task_id")"
 coding_cycle=0
 if [[ -f "$workspace_file" ]]; then

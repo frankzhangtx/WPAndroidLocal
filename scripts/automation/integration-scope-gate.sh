@@ -36,11 +36,22 @@ if [[ "$planning_commit_policy" == "withProductChanges" ]]; then
 else
     changed_file_list="$(automation_changed_paths_between "$base" "$head")"
 fi
+if [[ "$(jq -r '.executionMode // "strict"' "$contract")" == core ]]; then
+    changed_file_list="$(
+        while IFS= read -r path; do
+            if [[ "$planning_commit_policy" == withProductChanges ]] && automation_is_planning_artifact "$task_id" "$path"; then
+                continue
+            fi
+            printf '%s\n' "$path"
+        done < <(git -C "$AUTOMATION_ROOT" diff --no-renames --name-only "$base" "$head" --)
+    )"
+fi
+
 [[ -n "$changed_file_list" ]] || { automation_die "integration candidate has no product changes"; exit 40; }
 
 max_changed="$(jq -r '.maxChangedFiles' "$contract")"
 changed_count="$(printf '%s\n' "$changed_file_list" | awk 'NF { count++ } END { print count + 0 }')"
-[[ "$changed_count" -le "$max_changed" ]] || { automation_die "integration changed file count $changed_count exceeds limit $max_changed"; exit 40; }
+[[ "$(jq -r '.executionMode // "strict"' "$contract")" == "core" || "$changed_count" -le "$max_changed" ]] || { automation_die "integration changed file count $changed_count exceeds limit $max_changed"; exit 40; }
 
 production_changed=0
 test_changed=0
@@ -65,6 +76,12 @@ while IFS= read -r path; do
         test_changed=1
     fi
 done <<< "$changed_file_list"
+
+if [[ "$(jq -r '.executionMode // "strict"' "$contract")" == "core" ]]; then
+    automation_info "approved path scope passed ($changed_count product files)"
+    printf '%s\n' "$changed_file_list"
+    exit 0
+fi
 
 deleted_tests="$(
     git -C "$AUTOMATION_ROOT" diff --name-only --diff-filter=D "$base" "$head" -- \

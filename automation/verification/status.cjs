@@ -7,6 +7,7 @@ const crypto = require("node:crypto");
 const MAX_BYTES = 16 * 1024;
 const digest = bytes => crypto.createHash("sha256").update(bytes).digest("hex");
 const files = {
+  coreVerification: "core-verification.json", coreRepair: "core-repair.json", coreMapping: "core-test-mapping.json",
   baseline: "baseline.json", red: "red.json", testPreflight: "test-preflight.json",
   testManifest: "test-manifest.json", testSupplement: "test-supplement.json",
   baselineInventory: "baseline-inventory.json", greenInventory: "green-inventory.json",
@@ -78,7 +79,7 @@ function summary(root, runtime, task, live) {
     evidence.workerSupervision = s ? Object.fromEntries(["state", "stage", "deadline", "stageDeadline", "stopReason", "termAt", "killAt"].map(k => [k, s[k]])) : null;
   }
   const result = { format: "status-summary-v1", summaryOnly: true,
-    contract: { id: task, title: preview(all.contract.value.title), schemaVersion: all.contract.value.schemaVersion },
+    contract: { id: task, title: preview(all.contract.value.title), schemaVersion: all.contract.value.schemaVersion, executionMode: all.contract.value.executionMode ?? "strict" },
     state: value("state"), workspace: value("workspace"), origin: value("origin"), runtime: live.runtime,
     evidenceDirectory: path.join(runtime, "evidence", task), evidence,
     evidenceIndex: Object.fromEntries(Object.entries(all).map(([name, r]) => [name, { bytes: r.bytes.length, sha256: r.sha256 }])),

@@ -74,6 +74,10 @@ run_agent() {
 # The bound must agree with the approved number of review correction cycles.
 max_review_cycles="$(automation_config_value '.maxReviewCycles')"
 max_steps=$((4 * (max_review_cycles + 1) + 1))
+core_mode="$(jq -r '.executionMode // "strict"' "$task_root/automation/tasks/$task_id.json")"
+if [[ "$core_mode" == core ]]; then
+    max_steps="$(jq -r '.execution.maxRunMs' "$task_root/automation/tasks/$task_id.json")"
+fi
 for ((_step = 0; _step < max_steps; _step++)); do
     if [[ -n "${AUTOMATION_QUEUE_RUN_ID:-}" ]] && jq -e --arg id "$task_id" \
         'any(.items[]; .taskId == $id and .request.kind == "abort")' \
@@ -90,9 +94,16 @@ for ((_step = 0; _step < max_steps; _step++)); do
         PENDING|CODING)
             coding_cycle="$(jq -er '.codingCycle // 0' "$workspace_file")"
             coder_prompt="Use \$scheduled-quality-coder with $task_id. This is an orchestrated non-interactive run. Follow the deterministic state and evidence scripts. Never commit, merge, create worktrees, or push."
+            if [[ "$core_mode" == core ]]; then
+                coder_prompt="$coder_prompt Core mode is active. Implement the approved behavior directly, map core tests with quality-gate.sh, inspect coreVerification and coreRepair in status, and repair failures within the original budget. If identical errors repeat, change diagnosis before retrying."
+            fi
             run_agent scheduled-coder "$coder_prompt" "$coding_cycle" || true
             next_state="$(automation_read_state "$task_id")"
             if [[ "$next_state" == "PENDING" || "$next_state" == "CODING" ]]; then
+                if [[ "$core_mode" == core && "$next_state" == CODING ]] &&
+                    node "$task_root/automation/verification/core-execution.cjs" repair "$task_root/automation/tasks/$task_id.json" "$task_root/automation/config.json" "$task_root" "$(automation_evidence_path "$task_id")" >/dev/null; then
+                    continue
+                fi
                 automation_transition_state "$task_id" "$next_state" "BLOCKED" "orchestrator" "coder exited without reaching a terminal gate state"
             fi
             ;;

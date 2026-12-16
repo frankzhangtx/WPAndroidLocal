@@ -163,28 +163,7 @@
   "verification": {
     "version": 2,
     "maxPreparationFixes": 1,
-    "cases": [
-      {
-        "id": "FOCUSED-BEHAVIOR",
-        "criterion": 1,
-        "intent": "change",
-        "before": "fail",
-        "after": "pass",
-        "source": "userRequirement",
-        "test": {
-          "target": 0,
-          "className": "org.wordpress.android.ReplaceWithFocusedTest",
-          "name": "replace with observable behavior"
-        },
-        "expectedFailure": {
-          "type": "java.lang.AssertionError",
-          "origin": {
-            "className": "org.wordpress.android.ReplaceWithFocusedTest",
-            "methodName": "replace with observable behavior"
-          }
-        }
-      }
-    ],
+    "cases": [],
     "inventory": {
       "mode": "focusedBaseline",
       "existingSkips": "reject",
@@ -209,6 +188,8 @@
       }
     }
   },
+  "executionMode": "core",
+  "plannedFiles": [],
   "revisionPolicy": {
     "version": 1,
     "maxCompatibilityRevisions": 2,

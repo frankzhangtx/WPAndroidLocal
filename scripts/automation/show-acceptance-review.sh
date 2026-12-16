@@ -12,6 +12,10 @@ automation_validate_task_id "$task_id"
 
 workspace_file="$(automation_workspace_path "$task_id")"
 evidence_dir="$(automation_evidence_path "$task_id")"
+if [[ "$(jq -r '.executionMode // "strict"' "$(automation_workspace_task_root "$workspace_file")/automation/tasks/$task_id.json" 2>/dev/null || true)" == "core" ]]; then
+    ( cd "$(automation_workspace_task_root "$workspace_file")"; ./scripts/automation/acceptance-report.sh "$task_id" )
+    exit 0
+fi
 ready_file="$evidence_dir/ready.json"
 review_file="$evidence_dir/review.json"
 report_file="$evidence_dir/acceptance-report.json"

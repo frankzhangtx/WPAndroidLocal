@@ -776,6 +776,10 @@ automation_run_inventory() {
 # approved paths, forbidden paths, protected files and the file-count limit.
 automation_is_task_test_path() {
     local task_id="$1" path="$2"
+    if [[ "$(jq -r '.executionMode // "strict"' "$(automation_contract_path "$task_id")")" == core ]]; then
+        automation_array_matches_path "$AUTOMATION_CONFIG" '.androidProject.testPaths' "$path"
+        return $?
+    fi
     if [[ "$(jq -r '.schemaVersion' "$(automation_contract_path "$task_id")")" -ge "4" ]]; then
         node "$AUTOMATION_ROOT/automation/verification/inventory.cjs" is-test \
             "$(automation_evidence_path "$task_id")/baseline-inventory.json" "$AUTOMATION_CONFIG" "$AUTOMATION_ROOT" "$path"
@@ -1392,6 +1396,8 @@ automation_transition_allowed() {
         CODING:BLOCKED:preflight) return 0 ;;
         CODING:BLOCKED:coder) return 0 ;;
         CODING:BLOCKED:orchestrator) return 0 ;;
+        CODING:READY_TO_COMMIT:quality-gate|CODING:AWAITING_HUMAN:quality-gate)
+            [[ "$(jq -r '.executionMode // "strict"' "$(automation_contract_path "${4:-}")" 2>/dev/null)" == "core" ]] ;;
         CODING:READY_FOR_REVIEW:quality-gate) return 0 ;;
         CODING:TEST_FAILED:quality-gate) return 0 ;;
         CODING:BLOCKED:quality-gate) return 0 ;;
@@ -1477,7 +1483,7 @@ automation_transition_state() {
         automation_die "state mismatch for $task_id: expected $expected, found $actual"
         return 1
     fi
-    if ! automation_transition_allowed "$expected" "$next" "$actor"; then
+    if ! automation_transition_allowed "$expected" "$next" "$actor" "$task_id"; then
         automation_release_lock
         automation_die "forbidden transition: $expected -> $next by $actor"
         return 1

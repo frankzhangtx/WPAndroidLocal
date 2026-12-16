@@ -73,6 +73,46 @@
       }
     },
     "verificationCase": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/coreVerificationCase"
+        },
+        {
+          "if": {
+            "properties": {
+              "intent": {
+                "const": "change"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "expectedFailure"
+            ]
+          }
+        }
+      ]
+    },
+    "boundedTestTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gradleTask",
+        "filter"
+      ],
+      "properties": {
+        "gradleTask": {
+          "type": "string",
+          "pattern": "^(?::[A-Za-z0-9_.-]+)+$"
+        },
+        "filter": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.#$-]+$"
+        }
+      }
+    },
+    "coreVerificationCase": {
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -190,10 +230,7 @@
               "source": {
                 "const": "userRequirement"
               }
-            },
-            "required": [
-              "expectedFailure"
-            ]
+            }
           }
         },
         {
@@ -213,25 +250,6 @@
           }
         }
       ]
-    },
-    "boundedTestTarget": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "gradleTask",
-        "filter"
-      ],
-      "properties": {
-        "gradleTask": {
-          "type": "string",
-          "pattern": "^(?::[A-Za-z0-9_.-]+)+$"
-        },
-        "filter": {
-          "type": "string",
-          "minLength": 1,
-          "pattern": "^[A-Za-z0-9_.#$-]+$"
-        }
-      }
     }
   },
   "required": [
@@ -286,13 +304,11 @@
     },
     "maxFixLoops": {
       "type": "integer",
-      "minimum": 0,
-      "maximum": 1
+      "minimum": 0
     },
     "maxChangedFiles": {
       "type": "integer",
-      "minimum": 1,
-      "maximum": 12
+      "minimum": 1
     },
     "allowedPaths": {
       "type": "array",
@@ -389,9 +405,7 @@
         },
         "cases": {
           "type": "array",
-          "minItems": 1,
           "items": {
-            "$ref": "#/$defs/verificationCase"
           }
         },
         "inventory": {
@@ -999,6 +1013,22 @@
           "type": "boolean"
         }
       }
+    },
+    "executionMode": {
+      "enum": [
+        "core",
+        "strict"
+      ],
+      "description": "Explicit core acceptance or strict verification. Omission preserves the sealed legacy workflow."
+    },
+    "plannedFiles": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$"
+      },
+      "description": "Expected files for planning. Authorization comes from allowedPaths and forbiddenPaths."
     }
   },
   "allOf": [
@@ -1239,11 +1269,6 @@
       },
       "then": {
         "properties": {
-          "targetTests": {
-            "items": {
-              "$ref": "#/$defs/boundedTestTarget"
-            }
-          },
           "verification": {
             "not": {
               "required": [
@@ -1293,7 +1318,55 @@
               }
             ]
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "executionMode"
+              ],
+              "properties": {
+                "executionMode": {
+                  "const": "core"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "targetTests": {
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "gradleTask",
+                      "filter"
+                    ],
+                    "properties": {
+                      "gradleTask": {
+                        "type": "string",
+                        "pattern": "^(?::[A-Za-z0-9_.-]+)+$"
+                      },
+                      "filter": {
+                        "type": "string",
+                        "maxLength": 256,
+                        "pattern": "^(?:[A-Za-z0-9_.$#-]+|(?:[A-Za-z_][A-Za-z0-9_]*\\.)+\\*)$"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "targetTests": {
+                  "items": {
+                    "$ref": "#/$defs/boundedTestTarget"
+                  }
+                }
+              }
+            }
+          }
+        ]
       }
     },
     {
@@ -1360,6 +1433,79 @@
         "properties": {
           "schemaVersion": {
             "enum": [9, 10]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "executionMode"
+        ],
+        "properties": {
+          "executionMode": {
+            "const": "core"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "schemaVersion": {
+            "enum": [
+              9,
+              10
+            ]
+          },
+          "verification": {
+            "properties": {
+              "cases": {
+                "items": {
+                  "$ref": "#/$defs/coreVerificationCase"
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "maxFixLoops": {
+            "maximum": 1
+          },
+          "maxChangedFiles": {
+            "maximum": 12
+          },
+          "verification": {
+            "properties": {
+              "cases": {
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/verificationCase"
+                }
+              }
+            }
+          }
+        },
+        "not": {
+          "required": [
+            "plannedFiles"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "executionMode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "schemaVersion": {
+            "enum": [
+              9,
+              10
+            ]
           }
         }
       }

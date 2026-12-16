@@ -40,7 +40,7 @@ fi
 
 max_changed="$(jq -r '.maxChangedFiles' "$contract")"
 changed_count="$(printf '%s\n' "$changed_file_list" | awk 'NF { count++ } END { print count + 0 }')"
-[[ "$changed_count" -le "$max_changed" ]] || { automation_die "changed file count $changed_count exceeds limit $max_changed"; exit 40; }
+[[ "$(jq -r '.executionMode // "strict"' "$contract")" == "core" || "$changed_count" -le "$max_changed" ]] || { automation_die "changed file count $changed_count exceeds limit $max_changed"; exit 40; }
 
 production_changed=0
 test_changed=0
@@ -70,6 +70,12 @@ while IFS= read -r path; do
         test_changed=1
     fi
 done <<< "$changed_file_list"
+
+if [[ "$(jq -r '.executionMode // "strict"' "$contract")" == "core" ]]; then
+    automation_info "approved path scope passed ($changed_count product files)"
+    printf '%s\n' "$changed_file_list"
+    exit 0
+fi
 
 deleted_tests="$(
     while IFS= read -r path; do

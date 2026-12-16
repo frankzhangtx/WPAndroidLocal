@@ -12,6 +12,10 @@ automation_validate_task_id "$task_id"
 
 contract="$(automation_contract_path "$task_id")"
 evidence_dir="$(automation_evidence_path "$task_id")"
+if [[ "$(jq -r '.executionMode // "strict"' "$contract")" == "core" ]]; then
+    "$SCRIPT_DIR/scope-gate.sh" "$task_id" >/dev/null
+    exec node "$AUTOMATION_ROOT/automation/verification/core-execution.cjs" verify "$contract" "$AUTOMATION_CONFIG" "$AUTOMATION_ROOT" "$evidence_dir" green
+fi
 [[ -f "$evidence_dir/baseline.json" ]] || { automation_die "baseline evidence is missing"; exit 41; }
 [[ -f "$evidence_dir/red.json" ]] || { automation_die "RED evidence is missing"; exit 41; }
 

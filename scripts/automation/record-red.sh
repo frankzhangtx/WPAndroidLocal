@@ -14,6 +14,10 @@ automation_recheck_project_profile "$task_id"
 "$SCRIPT_DIR/validate-contract.sh" "$task_id"
 
 contract="$(automation_contract_path "$task_id")"
+if [[ "$(jq -r '.executionMode // "strict"' "$contract")" == core ]]; then
+    automation_info "core mode is ready for implementation and final verification"
+    exit 0
+fi
 schema_version="$(jq -er '.schemaVersion' "$contract")"
 evidence_dir="$(automation_evidence_path "$task_id")"
 mkdir -p "$evidence_dir"

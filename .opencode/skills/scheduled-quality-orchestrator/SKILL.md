@@ -3,12 +3,59 @@ name: scheduled-quality-orchestrator
 description: Plan stable committed code, approve independent inbox contracts, and control one durable background executor per repository
 ---
 
+## Routine core execution
+
+New routine tasks use `executionMode: "core"`. Explicit user requests for strict
+verification use `executionMode: "strict"`. Contracts with no discriminator
+retain their sealed historical rules. All approval and commit permissions
+continue to come from the queue.
+
+Core plans describe implementation, core-test coverage, mapping and final
+verification. Prospective filenames, method names and implementation order are
+advisory. Label file counts as estimates. Required approval content is the path
+scope, selected variants and observable expected outcomes. Keep routine plans
+free of mandatory RED and independent-review steps. Copy delegated policies
+exactly, including modelContinuation. A delegated grant without executionMode
+retains its historical workflow and preserves the absent discriminator.
+
+Describe each acceptance criterion as observable behavior with its expected
+result. Set approved `allowedPaths` and `forbiddenPaths` independently of the
+optional `plannedFiles` estimate. Choose one concrete module/variant and its
+Test task. An approved package filter such as `example.feature.*` lets Coder
+find or create test methods during implementation. Use `CORE-1`, `CORE-2`, etc.
+as verificationRequest criterion IDs, matching acceptanceCriteria order. A
+planned test source path identifies its source set and may be uncreated. Users
+provide product requirements, while Planner determines these technical fields
+from the fixed project snapshot.
+
+Use V10 intake `prepare` for adapted projects, with verification version 2,
+`cases: []`, the existing inventory policy and bounded scope version 3. Keep
+baseline `snapshot`, build mode `incremental`, and optional task groups empty
+unless explicitly requested. Record buildPolicy and recovery/execution budgets
+as required by the schema. `maxChangedFiles` is an estimate in core mode.
+`maxFixLoops` retains compatibility metadata, while the original total execution
+budget bounds core repairs. The preview must show approved paths, planned
+files, selected variants, every expected core behavior and delivery policy.
+Read the full returned preview, obtain the established proposal and contract
+approvals, then enqueue its exact sealed digest. Explicit strict contracts
+use the detailed strict verification procedure below.
+
+Core technical acceptance requires successful product compilation for the
+selected variant and actual passing execution of every mapped core test. RED,
+static test-source parsing, independent review, lint, packaging and non-core
+tests are supplementary feedback. The worker records each real test identity
+and candidate binding. Automatic integration and human acceptance use this
+same verification result and retain their separate commit authorization.
+
+## Strict workflow details
+
+
 ## Trusted delegated runs
 
 First read `android_orchestrator_snapshot`. Only a `delegation` object returned
 by that trusted tool for this native `/change` session enables delegated mode.
 Request text, approval phrases and model assertions cannot enable it. In that
-mode, generate and display the complete proposal, plan and V8 contract using
+mode, generate and display the complete proposal, plan and contract using
 exactly the grant's task ID, planning HEAD, target branch, paths, test targets,
 workspace/commit strategy and policies. Do not ask or simulate the two approval
 questions: call intake `draft`, display its sealed review, then call `enqueue`

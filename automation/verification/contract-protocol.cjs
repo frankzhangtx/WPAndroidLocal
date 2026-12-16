@@ -3,6 +3,10 @@ const inventoryVersion = version => [4, 5, 6, 7, 8, 9, 10].includes(version);
 const continuityVersion = version => [8, 9, 10].includes(version);
 const buildPolicyVersion = version => [9, 10].includes(version);
 const adaptationVersion = version => version === 10;
+// An absent discriminator always denotes the original, sealed workflow.
+const coreExecution = contract => buildPolicyVersion(contract.schemaVersion) && contract.executionMode === "core";
+const packageFilter = value => typeof value === "string" && value.length <= 256 &&
+  /^(?:[A-Za-z_][A-Za-z0-9_]*\.)+\*$/.test(value);
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
 function configuredBuildMode(config) {
   const enabled = config.buildTaskAllowlistEnabled ?? false;
@@ -31,4 +35,4 @@ function buildMode(contract) {
     /^[a-f0-9]{64}$/.test(rule.sha256)), "Allowlist requires exact stage closure snapshots");
   return "allowlist";
 }
-module.exports = { inventoryVersion, continuityVersion, buildPolicyVersion, adaptationVersion, configuredBuildMode, buildMode };
+module.exports = { coreExecution, packageFilter, inventoryVersion, continuityVersion, buildPolicyVersion, adaptationVersion, configuredBuildMode, buildMode };

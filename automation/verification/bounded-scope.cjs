@@ -12,9 +12,9 @@ const taskGroups = { assembleTasks: "assemble", lintTasks: "lint", deviceTestTas
 const base = path => path.endsWith("/**") ? path.slice(0, -3) : path;
 const under = (parent, child) => parent === "." || child === parent || child.startsWith(`${parent}/`);
 const overlap = (a, b) => a === b || a.endsWith("/**") && under(base(a), base(b)) || b.endsWith("/**") && under(base(b), base(a));
-function validateTargets(targets, label, allowEmpty = true) {
+function validateTargets(targets, label, allowEmpty = true, allowPackages = false) {
     if (!Array.isArray(targets) || (!allowEmpty && !targets.length) || targets.length > 128 ||
-        targets.some(target => !fields(target, ["gradleTask", "filter"]) || !taskPath(target.gradleTask) || !exactFilter(target.filter)))
+        targets.some(target => !fields(target, ["gradleTask", "filter"]) || !taskPath(target.gradleTask) || !(exactFilter(target.filter) || allowPackages && require("./contract-protocol.cjs").packageFilter(target.filter))))
         fail(`${label} require exact test class or method filters and fully qualified task paths; wildcards are not allowed`);
     if (new Set(targets.map(target => JSON.stringify([target.gradleTask, target.filter]))).size !== targets.length)
         fail(`${label} contain duplicate targets`);
@@ -37,7 +37,7 @@ function validateBoundedScope(scope) {
 }
 function selectBoundedVerification(config, contract, changedPaths, baseline, helpers) {
     const scope = validateBoundedScope(contract.verification.scope);
-    validateTargets(contract.targetTests, "targetTests", false);
+    validateTargets(contract.targetTests, "targetTests", false, require("./contract-protocol.cjs").coreExecution(contract));
     const { matchesPath } = require("./contract.cjs");
     const { concreteBuilds, sourceMatchesVariant, explainEntryDecisions } = helpers;
     const model = config.androidProject.capabilities;
@@ -85,7 +85,7 @@ function selectBoundedVerification(config, contract, changedPaths, baseline, hel
             if (module.type !== "jvm-library") {
                 const variants = new Set(covering.map(entry => entry.task.variant));
                 for (const variant of variants) {
-                    if (config.lintEnabled && !available.some(entry => entry.task.kind === "lint" && entry.task.variant === variant))
+                    if (!require("./contract-protocol.cjs").coreExecution(contract) && config.lintEnabled && !available.some(entry => entry.task.kind === "lint" && entry.task.variant === variant))
                         fail(`enabled lint requires an explicit ${module.gradlePath}:${variant} lint task`);
                     if (contract.deviceTestsRequired && !available.some(entry => entry.task.kind === "device" && entry.task.variant === variant))
                         fail(`required device verification needs an explicit ${module.gradlePath}:${variant} device task`);

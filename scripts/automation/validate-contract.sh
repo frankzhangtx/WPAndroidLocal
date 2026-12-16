@@ -28,9 +28,10 @@ jq -e . "$contract" >/dev/null || automation_die "contract is not valid JSON: $c
 
 if [[ "$(jq -r '.schemaVersion' "$contract")" -ge "4" ]]; then
     node "$AUTOMATION_ROOT/automation/verification/contract.cjs" "$contract" "$AUTOMATION_CONFIG" || \
-        automation_die "V4/V5 contract validation failed"
+        automation_die "Inventory contract validation failed"
 else
 jq -e '
+    (has("executionMode") | not) and
     (.schemaVersion == 1 or .schemaVersion == 2 or .schemaVersion == 3) and
     (.id | type == "string" and test("^TASK-[A-Z0-9-]+$")) and
     (.title | type == "string" and length > 0) and

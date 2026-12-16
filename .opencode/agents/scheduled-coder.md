@@ -56,7 +56,6 @@ permission:
     "./scripts/automation/claim-task.sh *": allow
     "./scripts/automation/block-task.sh *": allow
     "./scripts/automation/record-red.sh *": allow
-    "./scripts/automation/quality-gate.sh *": allow
     "git push*": deny
     "git merge*": deny
     "git rebase*": deny
@@ -72,6 +71,7 @@ permission:
     "*||*": deny
     "*$(*": deny
     "*`*": deny
+    "./scripts/automation/quality-gate.sh *": allow
   glob: allow
   grep: allow
   list: allow
@@ -99,6 +99,12 @@ permission:
   websearch: deny
   doom_loop: deny
 ---
+
+For a contract with `executionMode: "core"`, follow the Core mode sequence in
+scheduled-quality-coder. Implement directly, map core behaviors to actual tests,
+and repair compilation or core-test failures within the original task budget.
+All TDD, frozen RED, file-count and mandatory review instructions below apply
+to strict and historical contracts.
 
 You are the write-capable half of an orchestrated coding quality gate.
 

@@ -26,6 +26,13 @@ fi
 
 automation_transition_state "$task_id" "PENDING" "CODING" "coder-launcher" "preflight passed; capturing baseline"
 
+if [[ "$(jq -r '.executionMode // "strict"' "$(automation_contract_path "$task_id")")" == "core" ]]; then
+    jq -n --arg taskId "$task_id" --arg head "$(git -C "$AUTOMATION_ROOT" rev-parse HEAD)" \
+        '{taskId:$taskId, head:$head, mode:"identity", testsExecuted:false, outcome:null}' \
+        | automation_record_json "$evidence_dir/baseline.json"
+    exit 0
+fi
+
 if [[ "$(jq -r '.schemaVersion' "$(automation_contract_path "$task_id")")" -ge "5" ]]; then
     queue_file="$AUTOMATION_RUNTIME_ROOT/inbox/queue.json"
     run_kind="$(jq -er --arg run "$AUTOMATION_QUEUE_RUN_ID" 'select(.active.id == $run) | .active.kind' "$queue_file")"

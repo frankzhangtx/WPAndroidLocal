@@ -14,13 +14,15 @@ function matchesPath(pattern, path) {
   return new RegExp(`^${expression}${pattern.endsWith("/") ? ".*" : ""}$`).test(path);
 }
 function validateContract(contract, config) {
+  const core = require("./contract-protocol.cjs").coreExecution(contract);
+  assert(!Object.hasOwn(contract, "executionMode") || require("./contract-protocol.cjs").buildPolicyVersion(contract.schemaVersion) && ["core", "strict"].includes(contract.executionMode), "Execution mode requires V9/V10 and core or strict");
   const adaptation = require('./adaptation-contract.cjs').validateAdaptation(contract);
   const deviceVerification = adaptation?.verificationKind === 'device';
   const preservation = adaptation?.taskKind === 'preservation';
   assert(fields(contract, ["schemaVersion", "id", "title", "designApproved", "planPath", "ambiguityPolicy",
     "maxFixLoops", "maxChangedFiles", "allowedPaths", "forbiddenPaths", "allowedWorkflowSkills",
     "acceptanceCriteria", "nonGoals", "targetTests", "deviceTestsRequired", "testPolicy", "verification"],
-    require("./contract-protocol.cjs").buildPolicyVersion(contract.schemaVersion) ? ["testPolicyReason", "recovery", "execution", "stageRecovery", "continuity", "modelContinuation", "buildPolicy", "revisionPolicy", ...(adaptation ? ['adaptation'] : [])] : contract.schemaVersion === 8 ? ["testPolicyReason", "recovery", "execution", "stageRecovery", "continuity", "modelContinuation"] : contract.schemaVersion === 7 ? ["testPolicyReason", "recovery", "execution", "stageRecovery"] : contract.schemaVersion === 6 ? ["testPolicyReason", "recovery", "execution"] : contract.schemaVersion === 5 ? ["testPolicyReason", "recovery"] : ["testPolicyReason"]), "Invalid inventory contract fields");
+    require("./contract-protocol.cjs").buildPolicyVersion(contract.schemaVersion) ? ["testPolicyReason", "recovery", "execution", "stageRecovery", "continuity", "modelContinuation", "buildPolicy", "revisionPolicy", "executionMode", ...(core ? ["plannedFiles"] : []), ...(adaptation ? ['adaptation'] : [])] : contract.schemaVersion === 8 ? ["testPolicyReason", "recovery", "execution", "stageRecovery", "continuity", "modelContinuation"] : contract.schemaVersion === 7 ? ["testPolicyReason", "recovery", "execution", "stageRecovery"] : contract.schemaVersion === 6 ? ["testPolicyReason", "recovery", "execution"] : contract.schemaVersion === 5 ? ["testPolicyReason", "recovery"] : ["testPolicyReason"]), "Invalid inventory contract fields");
   assert(require("./contract-protocol.cjs").inventoryVersion(contract.schemaVersion) && /^TASK-[A-Z0-9-]+$/.test(contract.id), "Invalid inventory contract identity");
   require("./contract-protocol.cjs").buildMode(contract);
   if (contract.revisionPolicy !== undefined) {
@@ -51,10 +53,19 @@ function validateContract(contract, config) {
   }
   assert(text(contract.title) && contract.designApproved === true && contract.ambiguityPolicy === "BLOCKED", "An approved bounded design is required");
   assert(contract.planPath === `docs/plans/${contract.id}.md`, "Invalid task plan path");
-  assert(Number.isInteger(contract.maxFixLoops) && contract.maxFixLoops >= 0 && contract.maxFixLoops <= 1, "Invalid fix-loop limit");
-  assert(Number.isInteger(contract.maxChangedFiles) && contract.maxChangedFiles >= 1 && contract.maxChangedFiles <= 12, "Invalid file limit");
+  assert(Number.isInteger(contract.maxFixLoops) && contract.maxFixLoops >= 0 && (core || contract.maxFixLoops <= 1) && Number.isSafeInteger(contract.maxFixLoops), "Invalid fix-loop limit");
+  assert(Number.isInteger(contract.maxChangedFiles) && contract.maxChangedFiles >= 1 && (core || contract.maxChangedFiles <= 12) && Number.isSafeInteger(contract.maxChangedFiles), "Invalid file limit");
   for (const key of ["allowedPaths", "forbiddenPaths", "acceptanceCriteria", "nonGoals"])
     assert(Array.isArray(contract[key]) && contract[key].length > 0 && contract[key].every(text), `Invalid ${key}`);
+  if (core) {
+    assert(contract.acceptanceCriteria.every(item => item.trim().length > 0), "Every core criterion needs an observable expected result");
+    if (contract.plannedFiles !== undefined) {
+      assert(Array.isArray(contract.plannedFiles) && contract.plannedFiles.every(file =>
+        text(file) && /^[A-Za-z0-9._/-]+$/.test(file) && file.split("/").every(part => part && part !== "." && part !== "..") &&
+        contract.allowedPaths.some(pattern => matchesPath(pattern, file)) &&
+        !contract.forbiddenPaths.some(pattern => matchesPath(pattern, file))), "Planned files must be inside the approved change scope");
+    }
+  }
   for (const path of [...contract.allowedPaths, ...contract.forbiddenPaths])
     assert(/^[A-Za-z0-9._/?*-]+$/.test(path) && !path.startsWith("/") && !path.includes(".."), "Unsafe contract path");
   for (const path of config.protectedPaths) {
@@ -93,9 +104,9 @@ function validateContract(contract, config) {
   const bounded = verification.scope?.version === 3;
   assert(!require("./contract-protocol.cjs").buildPolicyVersion(contract.schemaVersion) || bounded, "V9 requires bounded verification scope");
   const baselineExecuted = !bounded || verification.scope.baseline === "execute";
-  assert(!preservation || baselineExecuted, 'Preservation requires an executed passing baseline');
+  assert(core || !preservation || baselineExecuted, 'Preservation requires an executed passing baseline');
   if (bounded) {
-    require("./bounded-scope.cjs").validateTargets(contract.targetTests, "targetTests", false);
+    require("./bounded-scope.cjs").validateTargets(contract.targetTests, "targetTests", false, core);
     assert(!Object.hasOwn(verification, "supplementalTests"), "Bounded verification requires supplemental tests to be included in the approved targets; runtime scope expansion is not allowed");
   }
   if (Object.hasOwn(verification, "supplementalTests")) assert(fields(verification.supplementalTests, ["mode", "maxRevisions"]) &&
@@ -105,7 +116,7 @@ function validateContract(contract, config) {
   const policy = verification.inventory;
   assert(fields(policy, ["mode", "existingSkips", "emptyBaseline"]) && policy.mode === "focusedBaseline" &&
     ["reject", "preserve"].includes(policy.existingSkips) && ["reject", "allow"].includes(policy.emptyBaseline), "Invalid inventory coverage, existing-skip or empty-baseline policy");
-  assert(Array.isArray(verification.cases) && verification.cases.length > 0, "Behavior cases are required");
+  assert(Array.isArray(verification.cases) && (core || verification.cases.length > 0), "Behavior cases are required");
   const ids = new Set(), identities = new Set();
   for (const item of verification.cases) {
     assert(fields(item, ["id", "criterion", "intent", "before", "after", "source", "test"], ["expectedFailure"]), "Invalid behavior case fields");
@@ -117,7 +128,7 @@ function validateContract(contract, config) {
     assert(!identities.has(key), "Behavior identities overlap across target filters"); identities.add(key);
     if (item.intent === "preserve") assert(item.before === "pass" && (baselineExecuted ? ["existingTest", "baselineCapture", "measuredFact"].includes(item.source) : item.source === "existingTest") && !Object.hasOwn(item, "expectedFailure"),
       baselineExecuted ? "Preserved behavior must pass on a measured baseline" : "Snapshot-only baseline requires existingTest preservation checked during RED; measured baseline claims are not allowed");
-    else if (item.intent === "change") assert(item.before === "fail" && item.source === "userRequirement" && object(item.expectedFailure), "Changed behavior requires an approved expected failure");
+    else if (item.intent === "change") assert(item.before === "fail" && item.source === "userRequirement" && (core || object(item.expectedFailure)), "Changed behavior requires an approved expected failure");
     else assert(item.intent === "observe" && item.before === "observe" && ["userRequirement", "existingTest", "baselineCapture", "measuredFact"].includes(item.source), "Invalid observed behavior");
     if (Object.hasOwn(item, "expectedFailure")) {
       const failure = item.expectedFailure;
@@ -132,7 +143,7 @@ function validateContract(contract, config) {
     }
   }
   if (preservation) assert(verification.cases.every(item => item.intent === 'preserve'), 'Preservation cannot contain changed or observed behavior');
-  else assert(verification.cases.some(item => item.intent === "change"), "At least one changed behavior must provide genuine RED");
+  else if (!core) assert(verification.cases.some(item => item.intent === "change"), "At least one changed behavior must provide genuine RED");
   const covered = new Set(verification.cases.map(item => item.criterion));
   if (Object.hasOwn(verification, "criteriaEvidence")) {
     assert(Array.isArray(verification.criteriaEvidence), "Invalid criterion evidence mapping");
@@ -162,7 +173,7 @@ function validateContract(contract, config) {
       covered.add(evidence.criterion);
     }
   }
-  assert(contract.acceptanceCriteria.every((_, index) => covered.has(index + 1)), "Every acceptance criterion requires an explicit behavior or verification evidence mapping");
+  if (!core) assert(contract.acceptanceCriteria.every((_, index) => covered.has(index + 1)), "Every acceptance criterion requires an explicit behavior or verification evidence mapping");
   if (bounded) {
     const project = require("./project.cjs");
     require("./bounded-scope.cjs").selectBoundedVerification(config, contract, [], true, {

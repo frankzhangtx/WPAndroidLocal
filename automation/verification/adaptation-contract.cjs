@@ -16,6 +16,8 @@ function validateCommands(commands, policy, contract) {
   assert(Array.isArray(commands) && commands.length > 0 && commands.length <= 512,
     'structured commands are required');
   const observed = new Set(), behavior = new Set(), auxiliary = new Set();
+  const core = protocol.coreExecution(contract);
+  const coreIds = new Set();
   const expectedTargets = [...contract.targetTests, ...(contract.verification?.scope?.regressionTests ?? [])];
   const expectedAuxiliary = ['assembleTasks', 'lintTasks'].flatMap(group => contract.verification?.scope?.tasks?.[group] ?? []);
   for (const command of commands) {
@@ -28,7 +30,7 @@ function validateCommands(commands, policy, contract) {
       relativeRoot(command.targetBuildRoot) && relativeRoot(command.invocationBuildRoot) &&
       command.wrapper === (command.invocationBuildRoot === '.' ? 'gradlew' : command.invocationBuildRoot + '/gradlew') &&
       ['unit', 'device', 'assemble', 'lint'].includes(command.kind) &&
-      (command.filter === null || exactFilter(command.filter)) &&
+      (command.filter === null || exactFilter(command.filter) || core && command.kind === "unit" && protocol.packageFilter(command.filter)) &&
       Array.isArray(command.environmentKeys) && command.environmentKeys.every(key => policy.allowedEnvironmentKeys.includes(key)) &&
       new Set(command.environmentKeys).size === command.environmentKeys.length &&
       command.environmentKeys.every((key, index, keys) => index === 0 || keys[index - 1] < key),
@@ -51,7 +53,10 @@ function validateCommands(commands, policy, contract) {
         contract.targetTests[item.test.target]?.filter === command.filter);
       const regression = contract.verification?.scope?.regressionTests?.some(target =>
         target.gradleTask === command.task && target.filter === command.filter);
-      assert(approvedCase || regression,
+      const coreCriterion = core && contract.acceptanceCriteria.some((_, index) => command.criterionId === `CORE-${index + 1}`) &&
+        contract.targetTests.some(target => target.gradleTask === command.task && target.filter === command.filter);
+      if (coreCriterion) coreIds.add(command.criterionId);
+      assert(coreCriterion || approvedCase || regression,
         'behavior command criterion ID does not match an approved case and test target');
       behavior.add(JSON.stringify([command.task, command.filter]));
     } else {
@@ -60,6 +65,7 @@ function validateCommands(commands, policy, contract) {
       auxiliary.add(command.task);
     }
   }
+  if (core) assert(coreIds.size === contract.acceptanceCriteria.length, "Each core criterion requires a selected test envelope");
   assert(expectedTargets.every(target => behavior.has(JSON.stringify([target.gradleTask, target.filter]))) &&
     [...behavior].every(key => expectedTargets.some(target => key === JSON.stringify([target.gradleTask, target.filter]))),
   'structured behavior commands differ from approved test targets');
@@ -69,6 +75,7 @@ function validateCommands(commands, policy, contract) {
 }
 function verificationPlanDigest(contract) {
   return createHash('sha256').update(JSON.stringify({
+    ...(protocol.coreExecution(contract) ? { executionMode: contract.executionMode } : {}),
     taskKind: contract.adaptation?.taskKind,
     verificationKind: contract.adaptation?.verificationKind,
     acceptanceCriteria: contract.acceptanceCriteria,

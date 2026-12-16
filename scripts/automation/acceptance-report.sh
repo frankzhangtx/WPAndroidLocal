@@ -15,6 +15,27 @@ contract="$(automation_contract_path "$task_id")"
 workspace_file="$(automation_workspace_path "$task_id")"
 origin_file="$(automation_origin_path "$task_id")"
 evidence_dir="$(automation_evidence_path "$task_id")"
+if [[ "$(jq -r '.executionMode // "strict"' "$contract")" == "core" ]]; then
+    "$SCRIPT_DIR/scope-gate.sh" "$task_id" >/dev/null
+    automation_assert_planning_artifacts_sealed "$task_id" "$AUTOMATION_ROOT"
+    node "$AUTOMATION_ROOT/automation/verification/core-execution.cjs" check "$contract" "$AUTOMATION_CONFIG" "$AUTOMATION_ROOT" "$evidence_dir" >/dev/null
+    optional_review=null
+    if [[ -f "$evidence_dir/review.json" ]]; then optional_review="$(jq -c . "$evidence_dir/review.json")"; fi
+    jq -n --argjson optionalReview "$optional_review" --arg state "$report_state" --arg diff "$(automation_worktree_diff_sha)" \
+        --argjson paths "$(automation_product_changed_paths_at "$task_id" "$AUTOMATION_ROOT" | jq -Rsc 'split("\n") | map(select(length > 0))')" \
+        --slurpfile contract "$contract" --slurpfile origin "$origin_file" --slurpfile workspace "$workspace_file" \
+        --slurpfile core "$evidence_dir/core-verification.json" \
+        '{taskId:$contract[0].id, title:$contract[0].title, state:$state, executionMode:"core",
+          technicalAcceptance:"PASSED", delivery: $state, sealedDiffSha256:$diff, changedPaths:$paths,
+          baselineHead:$workspace[0].baselineHead, originalBranch:$origin[0].originalBranch,
+          taskRoot:$workspace[0].taskRoot, allowedPaths:$contract[0].allowedPaths,
+          acceptanceCriteria:$contract[0].acceptanceCriteria, criteriaEvidence:$core[0].criteria,
+          compileResults:$core[0].compileResults, candidate:$core[0].binding,
+          extraFailures:$core[0].extraFailures, independentReview:{executed:($optionalReview != null), feedback:$optionalReview}, pushed:false}' \
+        | automation_record_json "$evidence_dir/acceptance-report.json"
+    jq . "$evidence_dir/acceptance-report.json"
+    exit 0
+fi
 baseline_file="$evidence_dir/baseline.json"
 red_file="$evidence_dir/red.json"
 ready_file="$evidence_dir/ready.json"

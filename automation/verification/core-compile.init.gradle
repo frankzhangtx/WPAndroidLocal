@@ -1,0 +1,16 @@
+import groovy.json.JsonOutput
+
+def output = gradle.startParameter.systemPropertiesArgs['orchestrator.coreCompile'] ?: System.getProperty('orchestrator.coreCompile')
+if (!output) throw new GradleException('Missing core compilation output')
+gradle.taskGraph.afterTask { task, state ->
+    if (task instanceof org.gradle.api.tasks.testing.Test) {
+        def paths = task.inputs.files.files.collect { it.absolutePath }.sort()
+        new File(output).append(JsonOutput.toJson([testTask: task.path, inputPaths: paths]) + '\n', 'UTF-8')
+    }
+    if (task.name ==~ /(?i)compile.*(Java|JavaWithJavac|Kotlin|Groovy)/) {
+        def record = [task: task.path, root: task.project.rootProject.projectDir.canonicalPath,
+            failure: state.failure?.toString(), skipped: state.skipped, noSource: state.noSource,
+            upToDate: state.upToDate, fromCache: state.skipMessage == 'FROM-CACHE']
+        new File(output).append(JsonOutput.toJson(record) + '\n', 'UTF-8')
+    }
+}

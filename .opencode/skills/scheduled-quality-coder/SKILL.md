@@ -26,6 +26,47 @@ If neither accepted input form is present, stop without editing.
 When a blocker is discovered after the task has been queued or claimed, record
 it with `./scripts/automation/block-task.sh <TASK-ID> <reason>` before stopping.
 
+## Core mode sequence
+
+Read status and the sealed contract first. For `executionMode: "core"`, use
+this sequence. Plan filenames, test method names and implementation order are
+advisory within the sealed authorization and expected behaviors. The strict
+sequence below applies to all other contracts.
+
+1. A successful claim records workspace and baseline identity. Continue directly
+   with implementation inside allowedPaths and outside forbiddenPaths. Find
+   existing test coverage and add missing core coverage. Planned filenames,
+   implementation order and file-count estimates may change within this scope.
+2. Map every one-based acceptance criterion to its actual test identities. Keep
+   its `expected` text byte-for-byte equal to acceptanceCriteria. Use the managed
+   quality gate with a JSON argument, for example
+
+   `./scripts/automation/quality-gate.sh TASK-ID '{"version":1,"criteria":[{"criterion":1,"expected":"approved expected result","tests":[{"taskPath":":app:testDebugUnitTest","className":"example.FeatureTest","name":"returnsExpectedValue"}]}]}'`
+
+   POSIX single quotes preserve shell punctuation inside JSON. Encode a literal
+   apostrophe with the standard single-quote break `'"'"'` when building the
+   quoted JSON argument. The managed guard accepts this exact data argument and
+   validates it against the active contract before execution.
+   Alternatively, save the same JSON in a file
+   inside an approved test-source path and pass `--mapping=app/src/test/core-tests.json`
+   as the second argument. This preserves the original text through the shell.
+   The mapping is stored with execution evidence. A later call may omit the JSON
+   to reuse it, or supply a replacement when test methods move or are renamed.
+   Use distinct test identities for each criterion. Include every exact case
+   already bound to that criterion in the approved contract. Each mapped test
+   must assert the assigned behavior and expected result.
+   Preserve existing assertions when moving tests or extracting helpers. Never
+   substitute unrelated tests, remove required assertions or skip core cases.
+3. The gate records the selected product compilation and actual test events.
+   On failure, inspect `coreVerification` and `coreRepair` in status and the
+   retained attempt log. Correct compilation errors, discovery failures and
+   assertion failures, then rerun. Change diagnosis if identical inputs and
+   errors repeat. Continue within the original total execution budget.
+4. Once the gate succeeds, report its evidence. The queue proceeds to the
+   approved delivery policy. Extra tests and optional review findings appear
+   in the report. Report scope or requirement changes through the existing
+   blocked-task mechanism.
+
 ## Mandatory sequence
 
 1. Load `android-orchestrator-test-driven-development` and
