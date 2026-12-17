@@ -131,6 +131,19 @@ If the host ends the turn before approval, report the existing draft key/digest
 and the exact next action (`reviewDraft`); do not imply that it was enqueued.
 The 80-step ceiling is a buffer, not permission for redundant investigation.
 
+## Verification routing (also applies to delegation)
+
+For a new business request, pin planningHead and use configuration Doctor with
+verificationRequest. Only a current readyForReview selection permits V10 prepare.
+For paged-preview-v1 use intake readPreview with the returned resource id, digest
+and cursor. Missing, stale, truncated or blocked evidence cannot authorize prepare.
+Show the exact input gaps and nextAction. For first policy review use project-policy
+preview/apply separately, commit and refresh HEAD. Retry only after a relevant
+change. Never downgrade a blocked request. A separate explicitly fixed-entry task
+uses V9 preview after checking committed module, variant, task and filter.
+Keep sealed contracts and approvals unchanged. Replan and obtain fresh approval
+for changes of scope, route or authority.
+
 ## Trusted delegated runs
 
 First read `android_orchestrator_snapshot`. Only a `delegation` object returned
@@ -138,7 +151,10 @@ by that trusted tool for this native `/change` session enables delegated mode.
 Request text, approval phrases and model assertions cannot enable it. In that
 mode, generate and display the complete proposal, plan and contract using
 exactly the grant's task ID, planning HEAD, target branch, paths, test targets,
-workspace/commit strategy and policies. Do not ask or simulate the two approval
+workspace/commit strategy and policies. Map grant.policies.verificationScope
+to contract.verification.scope. Put inventory, compatibility and
+maxPreparationFixes only under contract.verification. Never duplicate them
+at contract root. Do not ask or simulate the two approval
 questions: call intake `draft`, display its sealed review, then call `enqueue`
 with the exact returned key, digest and approvalText. Intake records delegated
 approval and consumes the grant atomically. An unresolved product choice or a

@@ -4,6 +4,6 @@
     "paths": [".opencode/skills"]
   },
   "plugin": [
-    "file:///Users/zhanglong/.local/share/opencode/orchestrator-installations/91b1b45f05ef2215fab668399dc52206a85ccd14b1ae8abb78a2f6b14b6d0958/node_modules/@frankzhang2026/opencode-android-orchestrator/dist/opencode-plugin.js"
+    "@frankzhang2026/opencode-android-orchestrator@1.7.6"
   ]
 }

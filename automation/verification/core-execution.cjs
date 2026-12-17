@@ -146,6 +146,11 @@ function executeTests(contract, config, root, directory, targets, timeout) {
     "--init-script", path.join(__dirname, "runtime.init.gradle"),
     "--init-script", path.join(__dirname, "collect.init.gradle"), `-Dorchestrator.inventoryRequest=${requestFile}`,
     "--init-script", path.join(__dirname, "core-compile.init.gradle"), `-Dorchestrator.coreCompile=${path.join(directory, "compile.jsonl")}`];
+  if (contract.schemaVersion >= 10 && process.env.AUTOMATION_WORKER_TOKEN) {
+    const bridge = process.env.OPENCODE_ANDROID_ORCHESTRATOR_QUEUE_CLI;
+    assert(bridge, "Missing supervised profile bridge");
+    cp.execFileSync(process.execPath, [bridge, "_profile-recheck", root], {cwd: root, timeout: 60000, stdio: "pipe"});
+  }
   const fd = fs.openSync(path.join(directory, "gradle.log"), "wx", 0o600);
   let result;
   try { result = cp.spawnSync(path.join(buildRoot, "gradlew"), args, {cwd: buildRoot, stdio: ["ignore", fd, fd], timeout}); }
