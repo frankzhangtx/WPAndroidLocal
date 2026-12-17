@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 9,
+  "id": "TASK-VERSION-BOUNDARY-20261217",
+  "title": "Simplify WhatsNewAppVersionUtils.versionNameToInt with safe call chain and add Int boundary regression",
+  "designApproved": true,
+  "planPath": "docs/plans/TASK-VERSION-BOUNDARY-20261217.md",
+  "ambiguityPolicy": "BLOCKED",
+  "maxFixLoops": 1,
+  "maxChangedFiles": 2,
+  "allowedPaths": [
+    "libs/fluxc/src/main/java/org/wordpress/android/fluxc/utils/WhatsNewAppVersionUtils.kt",
+    "libs/fluxc/src/test/java/org/wordpress/android/fluxc/utils/WhatsNewAppVersionUtilsTest.kt"
+  ],
+  "forbiddenPaths": [
+    ".automation-worktree-allowlist",
+    ".opencode/**",
+    ".automation-plugin/**",
+    "automation/**",
+    "scripts/automation/**",
+    "opencode.json",
+    "opencode.jsonc",
+    "AGENTS.md",
+    "gradle/**",
+    "gradlew",
+    "gradlew.bat",
+    "settings.gradle",
+    "settings.gradle.kts",
+    "build.gradle",
+    "build.gradle.kts",
+    "**/build.gradle",
+    "**/build.gradle.kts",
+    "WordPress/build.gradle",
+    "libs/analytics/build.gradle",
+    "libs/annotations/build.gradle",
+    "libs/editor/build.gradle",
+    "libs/fluxc/build.gradle",
+    "libs/fluxc-annotations/build.gradle",
+    "libs/fluxc-processor/build.gradle",
+    "libs/image-editor/build.gradle",
+    "libs/mocks/build.gradle",
+    "libs/networking/build.gradle",
+    "libs/posttypes/build.gradle",
+    "libs/processors/build.gradle",
+    "docs/plans/TASK-VERSION-BOUNDARY-20261217.md"
+  ],
+  "allowedWorkflowSkills": [
+    "android-orchestrator-test-driven-development",
+    "android-orchestrator-systematic-debugging",
+    "android-orchestrator-verification-before-completion"
+  ],
+  "acceptanceCriteria": [
+    "What's New app version conversion keeps its existing observable behavior and public signature versionNameToInt(appVersion: String): Int: versionNameToInt(\"14.1.2\") returns 141, versionNameToInt(\"alpha-222\") returns -1, consecutive valid and malformed calls return 141 then -1, and the class retains one object-private precompiled Regex field with pattern ^(\\d+)\\.(\\d+).",
+    "A new boundary regression test in WhatsNewAppVersionUtilsTest asserts in one test method that versionNameToInt(\"214748364.7\") returns Int.MAX_VALUE and versionNameToInt(\"214748364.8\") returns -1.",
+    "The :libs:fluxc Debug variant compiles and :libs:fluxc:testDebugUnitTest filtered to org.wordpress.android.fluxc.utils.WhatsNewAppVersionUtilsTest passes, with versionNameToInt implemented as a safe call chain ending in an Elvis fallback to -1."
+  ],
+  "nonGoals": [
+    "Do not change the regex pattern or matching rule: the first match of ^(\\d+)\\.(\\d+) at index 0 is still used and the matched digits are still concatenated by removing the dot.",
+    "Do not change the failure return contract: non-matching or unparsable input still returns -1 and no new exception type or logging is introduced.",
+    "Do not change the public signature versionNameToInt(appVersion: String): Int.",
+    "Do not remove, rewrite, or weaken the existing tests in WhatsNewAppVersionUtilsTest.kt; only add the requested boundary regression test.",
+    "Do not modify any file outside the two allowed Kotlin files, including Gradle, build, resource, dependency, automation, or documentation files beyond the sealed plan.",
+    "No device or instrumentation tests, no lint task, no assemble task, and no git push."
+  ],
+  "targetTests": [
+    {
+      "gradleTask": ":libs:fluxc:testDebugUnitTest",
+      "filter": "org.wordpress.android.fluxc.utils.WhatsNewAppVersionUtilsTest"
+    }
+  ],
+  "deviceTestsRequired": false,
+  "testPolicy": "required",
+  "testPolicyReason": "The behavior-preservation simplification and boundary regression are verified through the focused unit test class in the debug variant.",
+  "verification": {
+    "version": 2,
+    "maxPreparationFixes": 1,
+    "cases": [],
+    "inventory": {
+      "mode": "focusedBaseline",
+      "existingSkips": "reject",
+      "emptyBaseline": "reject"
+    },
+    "compatibility": {
+      "version": 1,
+      "maxAttempts": 2,
+      "runtimeDiscovery": "none"
+    },
+    "scope": {
+      "version": 3,
+      "mode": "bounded",
+      "maxManualRetries": 1,
+      "baseline": "snapshot",
+      "buildMode": "incremental",
+      "regressionTests": [],
+      "tasks": {
+        "assembleTasks": [],
+        "lintTasks": [],
+        "deviceTestTasks": []
+      }
+    }
+  },
+  "recovery": {
+    "version": 1,
+    "scope": "baseline",
+    "maxEnvironmentRetries": 2,
+    "maxManualRetries": 1,
+    "maxSameFailureRetries": 2,
+    "maxElapsedMs": 1800000,
+    "initialDelayMs": 2000,
+    "maxDelayMs": 30000
+  },
+  "execution": {
+    "version": 1,
+    "maxRunMs": 7200000,
+    "maxStageMs": 3600000,
+    "terminationGraceMs": 10000
+  },
+  "stageRecovery": {
+    "version": 1,
+    "maxEnvironmentRetries": 2,
+    "maxSameFailureRetries": 2,
+    "maxElapsedMs": 1800000,
+    "initialDelayMs": 2000,
+    "maxDelayMs": 30000
+  },
+  "continuity": {
+    "version": 1,
+    "isolatedAutoIntegration": true,
+    "planningRefresh": "reject",
+    "planningInputs": [
+      "libs/fluxc/src/main/java/org/wordpress/android/fluxc/utils/WhatsNewAppVersionUtils.kt",
+      "libs/fluxc/src/test/java/org/wordpress/android/fluxc/utils/WhatsNewAppVersionUtilsTest.kt",
+      "libs/fluxc/build.gradle",
+      "automation/config.json"
+    ]
+  },
+  "modelContinuation": {
+    "version": 1,
+    "maxContinuations": 0,
+    "maxCalls": 3,
+    "maxElapsedMs": 1200000,
+    "stepLimit": 128
+  },
+  "buildPolicy": {
+    "version": 1,
+    "buildTaskAllowlistEnabled": false,
+    "policySha256": null,
+    "rules": []
+  },
+  "revisionPolicy": {
+    "version": 1,
+    "maxCompatibilityRevisions": 2,
+    "maxSupplementalRevisions": 1,
+    "autoWithinScope": true
+  },
+  "executionMode": "core",
+  "plannedFiles": [
+    "libs/fluxc/src/main/java/org/wordpress/android/fluxc/utils/WhatsNewAppVersionUtils.kt",
+    "libs/fluxc/src/test/java/org/wordpress/android/fluxc/utils/WhatsNewAppVersionUtilsTest.kt"
+  ]
+}

@@ -48,4 +48,10 @@ class WhatsNewAppVersionUtilsTest {
 
         assertEquals("^(\\d+)\\.(\\d+)", regex.pattern)
     }
+
+    @Test
+    fun `versionNameToInt returns Int MAX_VALUE at upper boundary and -1 on overflow`() {
+        assertEquals(Int.MAX_VALUE, WhatsNewAppVersionUtils.versionNameToInt("214748364.7"))
+        assertEquals(-1, WhatsNewAppVersionUtils.versionNameToInt("214748364.8"))
+    }
 }
